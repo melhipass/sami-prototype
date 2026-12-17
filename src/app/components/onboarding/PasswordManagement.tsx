@@ -45,8 +45,8 @@ export function PasswordManagement({ passwordHint, showErrorOnMount = false, ini
   const strength = getPasswordStrength(password);
 
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6">
-      <div className="flex flex-col items-center max-w-md text-center">
+    <div className="flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink">
+      <div className="flex flex-col items-center flex-1 max-w-md text-center">
         <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-6 border-2 border-app-amber">
           <Lock className="w-10 h-10 text-app-amber" />
         </div>
@@ -83,7 +83,7 @@ export function PasswordManagement({ passwordHint, showErrorOnMount = false, ini
           </button>
         </div>
 
-        <div className="space-y-3 w-full">
+        <div className="space-y-3 w-full mt-auto">
           <button
             onClick={handleSubmit}
             disabled={password.length < 5}

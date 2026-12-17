@@ -83,13 +83,13 @@ export function CreatePassword({ onSubmit, onCancel }: CreatePasswordProps) {
   const canSubmit = validation.isValid && passwordsMatch;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6">
-      <div className="flex flex-col items-center max-w-md text-center">
-        <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 mt-16 border-2 border-app-amber">
+    <div className="flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink">
+      <div className="flex flex-col items-center flex-1 max-w-md text-center">
+        <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 border-2 border-app-amber">
           <Lock className="w-10 h-10 text-app-amber" />
         </div>
 
-        <h1 className="text-3xl mb-3 text-app-content">Create Password</h1>
+        <h1 className="text-3xl mb-3 text-app-content">Create a camera password</h1>
         <p className="text-base font-bold dark:font-normal text-app-content-soft mb-8">
           Password must contain a capital letter, at least 4 letters and 2 numbers
         </p>
@@ -146,7 +146,7 @@ export function CreatePassword({ onSubmit, onCancel }: CreatePasswordProps) {
           )}
         </div>
 
-        <div className="space-y-3 w-full">
+        <div className="space-y-3 w-full mt-auto">
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}

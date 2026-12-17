@@ -4,9 +4,11 @@ import { AlertTriangle } from 'lucide-react';
 interface DisclaimerScreenProps {
   onAccept: () => void;
   onCancel: () => void;
+  enableSentData: boolean;
+  setEnableSentData: (v: boolean) => void;
 }
 
-export function DisclaimerScreen({ onAccept, onCancel }: DisclaimerScreenProps) {
+export function DisclaimerScreen({ onAccept, onCancel, enableSentData, setEnableSentData }: DisclaimerScreenProps) {
   const disclaimers = [
     {
       title: 'Nocturnal movement monitor',
@@ -54,7 +56,7 @@ export function DisclaimerScreen({ onAccept, onCancel }: DisclaimerScreenProps) 
           <AlertTriangle className="w-10 h-10 text-app-amber" />
         </div>
 
-        <h1 className="text-3xl mb-3 text-app-content text-center">Important Information</h1>
+        <h1 className="text-3xl mb-3 text-app-content text-center">Important disclaimers</h1>
         <p className="text-xl text-app-content-soft mb-6 text-center">Please review the following disclaimers</p>
 
         <div className="w-full mb-3 space-y-4">
@@ -107,6 +109,21 @@ export function DisclaimerScreen({ onAccept, onCancel }: DisclaimerScreenProps) 
         </p>
 
         <div className="space-y-3 w-full">
+          {/* Optional usage-analytics consent — shares enableSentData with Settings > Usage Data; not part of allAccepted */}
+          <div className="w-full flex items-start gap-3 mb-2">
+            <input
+              type="checkbox"
+              id="analytics-consent"
+              checked={enableSentData}
+              onChange={(e) => setEnableSentData(e.target.checked)}
+              className="mt-1 w-5 h-5 rounded border-2 border-app-line/20 dark:border-app-dk-border-strong bg-app-card checked:bg-[#293283] checked:border-[#293283] cursor-pointer flex-shrink-0"
+              style={{ accentColor: '#293283' }}
+            />
+            <label htmlFor="analytics-consent" className="text-base text-app-content-soft text-left cursor-pointer">
+              I authorize Sami to collect usage analytics to help find issues and improve the app. This does not include my videos or recordings.
+            </label>
+          </div>
+
           <div className="w-full flex items-start gap-3 mb-2">
             <input
               type="checkbox"
@@ -143,7 +160,7 @@ export function DisclaimerScreen({ onAccept, onCancel }: DisclaimerScreenProps) 
           <button
             onClick={onAccept}
             disabled={!allAccepted}
-            className="w-full bg-app-navy text-white dark:text-app-on-navy py-4 rounded-xl text-lg shadow-lg hover:bg-app-navy-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="!mt-9 w-full bg-app-navy text-white dark:text-app-on-navy py-4 rounded-xl text-lg shadow-lg hover:bg-app-navy-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continue
           </button>
