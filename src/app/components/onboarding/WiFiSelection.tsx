@@ -15,9 +15,10 @@ interface WiFiSelectionProps {
   onCancel: () => void;
   title?: string;
   showSubtitle?: boolean;
+  cameraModel?: 'sami3' | 'samicam';
 }
 
-export function WiFiSelection({ onSelect, onCancel, title = 'Select Wi-Fi Network', showSubtitle = true }: WiFiSelectionProps) {
+export function WiFiSelection({ onSelect, onCancel, title = 'Select Wi-Fi Network', showSubtitle = true, cameraModel = 'sami3' }: WiFiSelectionProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedSsid, setSelectedSsid] = useState('Sami-5G');
   const [wifiEnabled, setWifiEnabled] = useState(true);
@@ -126,7 +127,9 @@ export function WiFiSelection({ onSelect, onCancel, title = 'Select Wi-Fi Networ
                 {showSubtitle && (
                   <>
                     <p className="text-base text-app-content-faint mt-1">Choose the network for your camera</p>
-                    <p className="text-base text-app-amber mt-2">For better use, select a Sami network</p>
+                    {cameraModel !== 'samicam' && (
+                      <p className="text-base text-app-amber mt-2">For better use, select a Sami network</p>
+                    )}
                   </>
                 )}
               </div>

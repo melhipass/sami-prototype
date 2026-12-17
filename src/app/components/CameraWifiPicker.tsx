@@ -17,6 +17,9 @@ interface CameraWifiPickerProps {
   isWired: boolean;
   // Accent color for primary actions (defaults to the app navy).
   accentColor?: string;
+  // Sami Cam tailors a few copy lines (no "Sami network" hint; reset-based recovery
+  // warning; shorter success message). Defaults to the SAMi-3 copy used everywhere else.
+  cameraModel?: 'sami3' | 'samicam';
   // Called when the user cancels anywhere before the success popup is dismissed.
   onCancel: () => void;
   // Called when the success popup is dismissed with OK, with the chosen network.
@@ -34,7 +37,7 @@ const CW_NETWORKS = [
 
 type Step = 'select' | 'password' | 'warning' | 'testing' | 'hidden';
 
-export function CameraWifiPicker({ open, currentNetwork, isWired, accentColor = 'var(--app-navy)', onCancel, onComplete }: CameraWifiPickerProps) {
+export function CameraWifiPicker({ open, currentNetwork, isWired, accentColor = 'var(--app-navy)', cameraModel = 'sami3', onCancel, onComplete }: CameraWifiPickerProps) {
   const [step, setStep] = useState<Step>('select');
   const [pendingSsid, setPendingSsid] = useState('');
   const [pendingPassword, setPendingPassword] = useState('');
@@ -92,7 +95,9 @@ export function CameraWifiPicker({ open, currentNetwork, isWired, accentColor = 
                 <div>
                   <h2 className="text-2xl text-app-content">Select Camera Wi-Fi</h2>
                   <p className="text-base text-app-content-faint mt-1">Choose the network for your camera</p>
-                  <p className="text-base text-app-amber mt-2">For better use, select a Sami network</p>
+                  {cameraModel !== 'samicam' && (
+                    <p className="text-base text-app-amber mt-2">For better use, select a Sami network</p>
+                  )}
                 </div>
                 <button
                   onClick={() => { setIsRefreshing(true); setTimeout(() => setIsRefreshing(false), 1500); }}
@@ -271,7 +276,9 @@ export function CameraWifiPicker({ open, currentNetwork, isWired, accentColor = 
                     ? `You are moving the Sami camera to the "${pendingSsid}" network.`
                     : `You are moving the Sami camera to the "${pendingSsid}" network with the password "${pendingPassword}".`
                   }{' '}
-                  If this is incorrect you may need to connect the camera to a router with an Ethernet wire to recover.
+                  {cameraModel === 'samicam'
+                    ? 'If this is incorrect, you will need to reset the camera and set it up again.'
+                    : 'If this is incorrect you may need to connect the camera to a router with an Ethernet wire to recover.'}
                 </p>
               </div>
               <div className="border-t border-app-line/15 dark:border-app-dk-sunken flex flex-col">
@@ -334,9 +341,11 @@ export function CameraWifiPicker({ open, currentNetwork, isWired, accentColor = 
             </div>
             <div className="px-8 py-5">
               <p className="text-app-content-soft text-base leading-relaxed">
-                {isWired
-                  ? `Camera Wi-Fi has been set to use "${successNetwork}". You can disconnect the Ethernet wire now.`
-                  : `Camera Wi-Fi has been set to use "${successNetwork}". Change your device to the same network to reconnect.`
+                {cameraModel === 'samicam'
+                  ? `Camera Wi-Fi has been set to use "${successNetwork}".`
+                  : isWired
+                    ? `Camera Wi-Fi has been set to use "${successNetwork}". You can disconnect the Ethernet wire now.`
+                    : `Camera Wi-Fi has been set to use "${successNetwork}". Change your device to the same network to reconnect.`
                 }
               </p>
             </div>

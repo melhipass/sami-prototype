@@ -30,6 +30,42 @@ const SETTINGS_ACCENT_COLOR = 'var(--app-navy)';
 const SETTINGS_BG_COLOR = 'var(--app-surface)';
 const SETTINGS_SECTION_BG = 'var(--app-card)'; // gray-800 in Dark Mode, white in Light Mode
 
+// Camera-level settings (Settings > Camera Settings) held in App state, with the default values per
+// camera model. Applied on load and every time a camera is paired (same model included).
+// Record Schedule, Internet Viewing, IP Address and Camera Wi-Fi live in SettingsScreen's local state.
+type CameraSettingsDefaults = {
+  nightVisionMode: 'Off' | 'On' | 'Auto' | 'Auto+';
+  irIlluminatorMode: 'Off' | 'On' | 'Auto';
+  recordMode: 'Never' | 'Motion Only' | 'Everything';
+  recordThreshold: number; // Sami 3 slider, percent
+  samiHavenRecordThreshold: number; // Sami Haven slider, 0 Lowest .. 4 Highest
+  preRecord: number; // seconds, 1-5
+  postRecord: number; // seconds, 10-300
+  powerLightFlash: boolean;
+};
+const SAMI3_CAMERA_DEFAULTS: CameraSettingsDefaults = {
+  nightVisionMode: 'Auto',
+  irIlluminatorMode: 'Auto',
+  recordMode: 'Motion Only',
+  recordThreshold: 20,
+  samiHavenRecordThreshold: 0,
+  preRecord: 5,
+  postRecord: 10,
+  powerLightFlash: false,
+};
+const SAMI_HAVEN_CAMERA_DEFAULTS: CameraSettingsDefaults = {
+  ...SAMI3_CAMERA_DEFAULTS,
+  nightVisionMode: 'Auto', // Sami Haven has only Off, On and Auto
+  samiHavenRecordThreshold: 0, // Lowest (position 1 of 5)
+  preRecord: 5,
+  postRecord: 10,
+  // irIlluminatorMode keeps the Sami 3 default (the row is hidden for Sami Haven)
+};
+const CAMERA_DEFAULTS: Record<'sami3' | 'samicam', CameraSettingsDefaults> = {
+  sami3: SAMI3_CAMERA_DEFAULTS,
+  samicam: SAMI_HAVEN_CAMERA_DEFAULTS,
+};
+
 function AppContent({
   showAnalyticsDashboard,
   setShowAnalyticsDashboard,
@@ -40,8 +76,16 @@ function AppContent({
   const [selectedOS, setSelectedOS] = useState<'ios' | 'android' | null>(null);
   // Prototype-only skin toggle: 'light' = Light Mode, 'dark1' = Dark Mode 1 (today's Dark look),
   // 'dark2' = Dark Mode 2 (second Dark variant, to be defined later — identical to Dark Mode 1 for now).
-  // Not persisted: the prototype always opens in Dark Mode 1.
-  const [themeMode, setThemeMode] = useState<'light' | 'dark1' | 'dark2'>('dark1');
+  // Not persisted: the prototype always opens in Dark Mode 2.
+  const [themeMode, setThemeMode] = useState<'light' | 'dark1' | 'dark2'>('dark2');
+  // Prototype-only switch: include the Sami Haven (Foscam) camera path. Same persistence as
+  // the theme toggle (in-memory only): starts OFF on every load, Restart and Logout.
+  const [includeSamiHaven, setIncludeSamiHaven] = useState(false);
+  // Which camera is paired, set when the onboarding (or Add Sami Camera / Initial Setup) finishes.
+  // Same in-memory behavior as the switch: back to 'sami3' on every load, Restart and Logout.
+  const [pairedCameraModel, setPairedCameraModel] = useState<'sami3' | 'samicam'>('sami3');
+  // Single helper for every Sami Haven-only Camera Settings change.
+  const isSamiHavenPaired = includeSamiHaven && pairedCameraModel === 'samicam';
   const [showHomeScreen, setShowHomeScreen] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -359,11 +403,32 @@ function AppContent({
   const [devAWS, setDevAWS] = useState(false);
 
   // Camera Settings state
-  const [nightVisionMode, setNightVisionMode] = useState<'Off' | 'On' | 'Auto' | 'Auto+'>('Auto');
-  const [irIlluminatorMode, setIrIlluminatorMode] = useState<'Off' | 'On' | 'Auto'>('Auto');
-  const [recordMode, setRecordMode] = useState<'Never' | 'Motion Only' | 'Everything'>('Motion Only');
-  const [recordThreshold, setRecordThreshold] = useState(20);
-  const [powerLightFlash, setPowerLightFlash] = useState(false);
+  const [nightVisionMode, setNightVisionMode] = useState<'Off' | 'On' | 'Auto' | 'Auto+'>(SAMI3_CAMERA_DEFAULTS.nightVisionMode);
+  const [irIlluminatorMode, setIrIlluminatorMode] = useState<'Off' | 'On' | 'Auto'>(SAMI3_CAMERA_DEFAULTS.irIlluminatorMode);
+  const [recordMode, setRecordMode] = useState<'Never' | 'Motion Only' | 'Everything'>(SAMI3_CAMERA_DEFAULTS.recordMode);
+  const [recordThreshold, setRecordThreshold] = useState(SAMI3_CAMERA_DEFAULTS.recordThreshold);
+  // Sami Haven only (Camera Settings > Recordings)
+  const [preRecord, setPreRecord] = useState(SAMI3_CAMERA_DEFAULTS.preRecord); // seconds, 1-5
+  const [postRecord, setPostRecord] = useState(SAMI3_CAMERA_DEFAULTS.postRecord); // seconds, 10-300
+  const [samiHavenRecordThreshold, setSamiHavenRecordThreshold] = useState(SAMI3_CAMERA_DEFAULTS.samiHavenRecordThreshold); // 0 Lowest .. 4 Highest
+  // First change per session shows an info popup, tracked per slider (reset on Restart and Logout).
+  // Not reset by pairing.
+  const [preRecordInfoShown, setPreRecordInfoShown] = useState(false);
+  const [postRecordInfoShown, setPostRecordInfoShown] = useState(false);
+  const [powerLightFlash, setPowerLightFlash] = useState(SAMI3_CAMERA_DEFAULTS.powerLightFlash);
+
+  // Every pairing sets the camera settings to the paired model's defaults (same model included).
+  const applyCameraDefaults = (model: 'sami3' | 'samicam') => {
+    const d = CAMERA_DEFAULTS[model];
+    setNightVisionMode(d.nightVisionMode);
+    setIrIlluminatorMode(d.irIlluminatorMode);
+    setRecordMode(d.recordMode);
+    setRecordThreshold(d.recordThreshold);
+    setSamiHavenRecordThreshold(d.samiHavenRecordThreshold);
+    setPreRecord(d.preRecord);
+    setPostRecord(d.postRecord);
+    setPowerLightFlash(d.powerLightFlash);
+  };
   
   const [enableAlarm, setEnableAlarm] = useState(false);
   const [motionThresholdSetting, setMotionThresholdSetting] = useState(25);
@@ -434,7 +499,7 @@ function AppContent({
   const [iCloudBackup, setICloudBackup] = useState('None');
   const [disableTelemetry, setDisableTelemetry] = useState(false);
   const [alwaysAllowMobileData, setAlwaysAllowMobileData] = useState(false);
-  const [enableSentData, setEnableSentData] = useState(true);
+  const [enableSentData, setEnableSentData] = useState(false);
 
   // Current timestamp state
   const [currentTimestamp, setCurrentTimestamp] = useState(new Date());
@@ -2055,6 +2120,23 @@ function AppContent({
               );
             })}
           </div>
+
+          {/* Sami Haven (Foscam) switch (prototype-only control) */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={includeSamiHaven}
+            onClick={() => setIncludeSamiHaven(!includeSamiHaven)}
+            className="mt-4 flex items-center gap-3 rounded-full p-1 pl-4 bg-app-sunken"
+            style={{ fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif' }}
+          >
+            <span className={`text-base transition-colors ${includeSamiHaven ? 'text-app-content font-semibold' : 'text-app-content-faint'}`}>
+              Include Sami Haven (Foscam camera)
+            </span>
+            <span className={`relative w-12 h-7 rounded-full transition-colors ${includeSamiHaven ? 'bg-app-card shadow' : 'bg-app-content/10'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full transition-all ${includeSamiHaven ? 'left-6 bg-app-content' : 'left-1 bg-app-content-faint'}`} />
+            </span>
+          </button>
         </div>
       </div>
     );
@@ -2187,6 +2269,8 @@ function AppContent({
       setOnboardingInitialStep(0);
       setOnboardingSkipPermissions(false);
       setCameraPaired(true);
+      setPairedCameraModel('sami3'); // Skipping the onboarding pairs a Sami 3
+      applyCameraDefaults('sami3');
       setSelectedDevice('sami-3c: 7812FFA01839');
       setSettingsWifiNetwork('Sami-5G');
       setSavedCameraPassword('Sami55');
@@ -2211,12 +2295,17 @@ function AppContent({
         savedPasswordHint={savedPasswordHint}
         onPasswordHintSaved={(hint) => { setSavedPasswordHint(hint); setSavedCameraPasswordHint(hint); }}
         onPasswordSaved={(password) => setSavedCameraPassword(password)}
+        enableSentData={enableSentData}
+        setEnableSentData={setEnableSentData}
+        includeSamiHaven={includeSamiHaven}
         onSkip={handleOnboardingSkip}
-        onComplete={() => {
+        onComplete={(model) => {
           setShowOnboarding(false);
           setOnboardingInitialStep(0);
           setOnboardingSkipPermissions(false);
           setCameraPaired(true);
+          setPairedCameraModel(model);
+          applyCameraDefaults(model);
           setSelectedDevice('sami-3c: 7812FFA01839');
         }}
         onCancel={() => {
@@ -2664,6 +2753,7 @@ function AppContent({
           showSettings={showSettings}
           setShowSettings={setShowSettings}
           selectedOS={selectedOS}
+          includeSamiHaven={includeSamiHaven}
           setShowOnboarding={setShowOnboarding}
           setOnboardingInitialStep={setOnboardingInitialStep}
           setOnboardingSkipPermissions={setOnboardingSkipPermissions}
@@ -2827,6 +2917,17 @@ function AppContent({
           setRecordMode={setRecordMode}
           recordThreshold={recordThreshold}
           setRecordThreshold={setRecordThreshold}
+          isSamiHavenPaired={isSamiHavenPaired}
+          preRecord={preRecord}
+          setPreRecord={setPreRecord}
+          postRecord={postRecord}
+          setPostRecord={setPostRecord}
+          samiHavenRecordThreshold={samiHavenRecordThreshold}
+          setSamiHavenRecordThreshold={setSamiHavenRecordThreshold}
+          preRecordInfoShown={preRecordInfoShown}
+          setPreRecordInfoShown={setPreRecordInfoShown}
+          postRecordInfoShown={postRecordInfoShown}
+          setPostRecordInfoShown={setPostRecordInfoShown}
           powerLightFlash={powerLightFlash}
           setPowerLightFlash={setPowerLightFlash}
         />
@@ -2880,7 +2981,8 @@ function AppContent({
                 <button
                   onClick={() => {
                     setShowSamiNetworkBanner(false);
-                    setOnboardingInitialStep(selectedOS === 'android' ? 13 : 2);
+                    // Camera Selection only when Sami Haven is included; otherwise as before (iOS Setup Guide, Android Wi-Fi).
+                    setOnboardingInitialStep(includeSamiHaven ? 18 : (selectedOS === 'android' ? 13 : 2));
                     setOnboardingSkipPermissions(true);
                     setShowOnboarding(true);
                   }}

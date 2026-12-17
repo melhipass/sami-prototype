@@ -15,6 +15,8 @@ export interface SettingsScreenProps {
   showSettings: boolean;
   setShowSettings: (v: boolean) => void;
   selectedOS: 'ios' | 'android' | null;
+  // Prototype switch: when false, re-pairing skips Camera Selection (as before Sami Haven).
+  includeSamiHaven: boolean;
   setShowOnboarding: (v: boolean) => void;
   setOnboardingInitialStep: (v: number) => void;
   setOnboardingSkipPermissions: (v: boolean) => void;
@@ -213,6 +215,18 @@ export interface SettingsScreenProps {
   setRecordMode: (v: 'Never' | 'Motion Only' | 'Everything') => void;
   recordThreshold: number;
   setRecordThreshold: (v: number) => void;
+  // Sami Haven only: true when the switch is ON and the paired camera is Sami Haven.
+  isSamiHavenPaired: boolean;
+  preRecord: number;
+  setPreRecord: (v: number) => void;
+  postRecord: number;
+  setPostRecord: (v: number) => void;
+  samiHavenRecordThreshold: number;
+  setSamiHavenRecordThreshold: (v: number) => void;
+  preRecordInfoShown: boolean;
+  setPreRecordInfoShown: (v: boolean) => void;
+  postRecordInfoShown: boolean;
+  setPostRecordInfoShown: (v: boolean) => void;
   powerLightFlash: boolean;
   setPowerLightFlash: (v: boolean) => void;
 
@@ -222,6 +236,7 @@ export function SettingsScreen({
   showSettings,
   setShowSettings,
   selectedOS,
+  includeSamiHaven,
   setShowOnboarding,
   setOnboardingInitialStep,
   setOnboardingSkipPermissions,
@@ -385,6 +400,17 @@ export function SettingsScreen({
   setRecordMode,
   recordThreshold,
   setRecordThreshold,
+  isSamiHavenPaired,
+  preRecord,
+  setPreRecord,
+  postRecord,
+  setPostRecord,
+  samiHavenRecordThreshold,
+  setSamiHavenRecordThreshold,
+  preRecordInfoShown,
+  setPreRecordInfoShown,
+  postRecordInfoShown,
+  setPostRecordInfoShown,
   powerLightFlash,
   setPowerLightFlash,
 }: SettingsScreenProps) {
@@ -783,6 +809,53 @@ export function SettingsScreen({
     }
   };
 
+  // Sami Haven Record Threshold: 5 named positions, same save simulation and error popup.
+  const SAMI_HAVEN_THRESHOLD_LABELS = ['Lowest', 'Low', 'Medium', 'High', 'Highest'];
+  const [savedSamiHavenRecordThreshold, setSavedSamiHavenRecordThreshold] = useState(samiHavenRecordThreshold);
+  const attemptSaveSamiHavenRecordThreshold = (value: number) => {
+    if (Math.random() < 0.2) {
+      setRecordThresholdError(true);
+      setSamiHavenRecordThreshold(savedSamiHavenRecordThreshold);
+    } else {
+      setRecordThresholdError(false);
+      setSavedSamiHavenRecordThreshold(value);
+    }
+  };
+
+  // Sami Haven Pre-Record / Post-Record: same save simulation as Record Threshold.
+  // The info popup shows after the first successful save of each slider in the session.
+  const formatPostRecord = (v: number) => {
+    if (v < 60) return `${v} sec`;
+    if (v % 60 === 0) return `${v / 60} min`;
+    return `${Math.floor(v / 60)}:${(v % 60).toString().padStart(2, '0')} min`;
+  };
+  const [savedPreRecord, setSavedPreRecord] = useState(preRecord);
+  const [savedPostRecord, setSavedPostRecord] = useState(postRecord);
+  const [recordSaveError, setRecordSaveError] = useState<'Pre-Record' | 'Post-Record' | null>(null);
+  const [recordInfoPopup, setRecordInfoPopup] = useState<{ which: 'Pre-Record' | 'Post-Record'; value: number } | null>(null);
+  const attemptSavePreRecord = (value: number) => {
+    if (value === savedPreRecord) return;
+    if (Math.random() < 0.2) {
+      setRecordSaveError('Pre-Record');
+      setPreRecord(savedPreRecord);
+    } else {
+      setRecordSaveError(null);
+      setSavedPreRecord(value);
+      if (!preRecordInfoShown) { setPreRecordInfoShown(true); setRecordInfoPopup({ which: 'Pre-Record', value }); }
+    }
+  };
+  const attemptSavePostRecord = (value: number) => {
+    if (value === savedPostRecord) return;
+    if (Math.random() < 0.2) {
+      setRecordSaveError('Post-Record');
+      setPostRecord(savedPostRecord);
+    } else {
+      setRecordSaveError(null);
+      setSavedPostRecord(value);
+      if (!postRecordInfoShown) { setPostRecordInfoShown(true); setRecordInfoPopup({ which: 'Post-Record', value }); }
+    }
+  };
+
   const nvMessages: Record<'Off' | 'On' | 'Auto' | 'Auto+', { title: string; message: string; hasCancel: boolean }> = {
     'Off':   { title: "Night Vision Off",   message: "Color image always. There will be little or no image when the room is dark. WARNING: The camera will not be able to alarm or record in a dark room.", hasCancel: true },
     'On':    { title: "Night Vision On",    message: "Black and white image always. Best motion alarm performance.", hasCancel: false },
@@ -869,7 +942,8 @@ export function SettingsScreen({
                 ) : (
                   <div
                     onClick={() => {
-                      setOnboardingInitialStep(selectedOS === 'android' ? 13 : 2);
+                      // Camera Selection only when Sami Haven is included; otherwise as before (iOS Setup Guide, Android Wi-Fi).
+                      setOnboardingInitialStep(includeSamiHaven ? 18 : (selectedOS === 'android' ? 13 : 2));
                       setOnboardingSkipPermissions(true);
                       setShowSettings(false);
                       setShowOnboarding(true);
@@ -1595,11 +1669,11 @@ export function SettingsScreen({
             <div className="bg-app-card rounded-lg overflow-hidden px-4">
               <div className="space-y-0">
                 {/* Unable Sent Data */}
-                <div className="flex items-center justify-between py-4">
-                  <span className="text-app-content">Use my data for improvements</span>
+                <div className="flex items-center justify-between gap-4 py-4">
+                  <span className="text-app-content flex-1 min-w-0">I authorize Sami to collect usage analytics to help find issues and improve the app. This does not include my videos or recordings.</span>
                   <button
                     onClick={() => setEnableSentData(!enableSentData)}
-                    className={`w-14 h-8 rounded-full transition-colors relative ${
+                    className={`w-14 h-8 rounded-full transition-colors relative flex-shrink-0 ${
                       enableSentData ? '' : 'bg-[#8089B3] dark:bg-app-dk-faint toggle-off-track'
                     }`}
                     style={enableSentData ? { backgroundColor: SETTINGS_ACCENT_COLOR } : {}}
@@ -2191,14 +2265,15 @@ export function SettingsScreen({
                 <h3 className="text-app-content text-xl font-bold mb-3 px-4">Image</h3>
                 <div className="bg-app-card rounded-lg overflow-hidden px-4">
                   {/* Night Vision Mode */}
-                  <div className="flex items-center justify-between py-4 border-b border-app-line/15 dark:border-app-dk-sunken">
+                  {/* Sami Haven: Off / On / Auto only, and no IR Illuminator Mode row */}
+                  <div className={`flex items-center justify-between py-4 ${isSamiHavenPaired ? '' : 'border-b border-app-line/15 dark:border-app-dk-sunken'}`}>
                     <span className="text-app-content text-base">Night Vision Mode</span>
                     <div className="flex">
-                      {(['Off', 'On', 'Auto', 'Auto+'] as const).map((mode, index) => (
+                      {(isSamiHavenPaired ? (['Off', 'On', 'Auto'] as const) : (['Off', 'On', 'Auto', 'Auto+'] as const)).map((mode, index, modes) => (
                         <button
                           key={mode}
                           onClick={() => { if (mode === nightVisionMode) return; setNvPopup({ mode, ...nvMessages[mode] }); }}
-                          className={`px-4 py-2 transition-colors text-base ${nightVisionMode === mode ? 'text-white dark:text-app-on-navy' : 'bg-app-content/10 dark:bg-app-dk-border-strong text-app-content hover:bg-app-muted'} ${index === 0 ? 'rounded-l' : ''} ${index === 3 ? 'rounded-r' : 'border-r border-app-line/15 dark:border-app-dk-sunken'}`}
+                          className={`px-4 py-2 transition-colors text-base ${nightVisionMode === mode ? 'text-white dark:text-app-on-navy' : 'bg-app-content/10 dark:bg-app-dk-border-strong text-app-content hover:bg-app-muted'} ${index === 0 ? 'rounded-l' : ''} ${index === modes.length - 1 ? 'rounded-r' : 'border-r border-app-line/15 dark:border-app-dk-sunken'}`}
                           style={nightVisionMode === mode ? { backgroundColor: 'var(--app-slider-accent)' } : {}}
                         >{mode}</button>
                       ))}
@@ -2206,6 +2281,7 @@ export function SettingsScreen({
                   </div>
 
                   {/* IR Illuminator Mode */}
+                  {!isSamiHavenPaired && (
                   <div className="flex items-center justify-between py-4">
                     <span className="text-app-content text-base">IR Illuminator Mode</span>
                     <div className="flex">
@@ -2219,6 +2295,7 @@ export function SettingsScreen({
                       ))}
                     </div>
                   </div>
+                  )}
                 </div>
               </div>
 
@@ -2242,7 +2319,7 @@ export function SettingsScreen({
                   </div>
 
                   {/* Record Threshold */}
-                  {(() => {
+                  {!isSamiHavenPaired && (() => {
                     const rtDisabled = recordMode !== 'Motion Only';
                     return (
                       <div className={`flex flex-col py-4 border-b border-app-line/15 dark:border-app-dk-sunken transition-opacity ${rtDisabled ? 'opacity-40' : ''}`}>
@@ -2264,6 +2341,58 @@ export function SettingsScreen({
                       </div>
                     );
                   })()}
+
+                  {/* Record Threshold — Sami Haven: 5 named positions (Lowest .. Highest) */}
+                  {isSamiHavenPaired && (() => {
+                    const rtDisabled = recordMode !== 'Motion Only';
+                    const pct = (samiHavenRecordThreshold / 4) * 100;
+                    return (
+                      <div className={`flex flex-col py-4 border-b border-app-line/15 dark:border-app-dk-sunken transition-opacity ${rtDisabled ? 'opacity-40' : ''}`}>
+                        <div className="flex items-center">
+                          <span className="text-app-content text-lg w-48">Record Threshold</span>
+                          <div className="flex items-center gap-3 flex-1 justify-end">
+                            <button disabled={rtDisabled} onClick={() => { const v = Math.max(0, samiHavenRecordThreshold - 1); setSamiHavenRecordThreshold(v); attemptSaveSamiHavenRecordThreshold(v); }} className="w-8 h-8 bg-[#EAEBF3] dark:bg-app-sunken hover:bg-[#D9DEEB] dark:hover:bg-app-dk-border-strong rounded flex items-center justify-center text-app-content disabled:cursor-not-allowed">−</button>
+                            <div className="relative w-64">
+                              <div className="h-1 bg-app-sunken rounded-full overflow-hidden">
+                                <div className="h-full transition-all duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--app-slider-accent)' }} />
+                              </div>
+                              <input type="range" min="0" max="4" step="1" disabled={rtDisabled} value={samiHavenRecordThreshold} onChange={(e) => { setRecordThresholdError(false); setSamiHavenRecordThreshold(Number(e.target.value)); }} onMouseUp={(e) => attemptSaveSamiHavenRecordThreshold(Number((e.target as HTMLInputElement).value))} onTouchEnd={(e) => attemptSaveSamiHavenRecordThreshold(Number((e.target as HTMLInputElement).value))} className={`absolute top-0 left-0 w-full h-1 opacity-0 ${rtDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`} style={{ margin: 0 }} />
+                              <div className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full border-2 pointer-events-none shadow-lg" style={{ left: `calc(${pct}% - 10px)`, borderColor: 'var(--app-slider-accent)' }} />
+                            </div>
+                            <button disabled={rtDisabled} onClick={() => { const v = Math.min(4, samiHavenRecordThreshold + 1); setSamiHavenRecordThreshold(v); attemptSaveSamiHavenRecordThreshold(v); }} className="w-8 h-8 bg-[#EAEBF3] dark:bg-app-sunken hover:bg-[#D9DEEB] dark:hover:bg-app-dk-border-strong rounded flex items-center justify-center text-app-content disabled:cursor-not-allowed">+</button>
+                            <span className="text-app-content w-[80px] text-right">{SAMI_HAVEN_THRESHOLD_LABELS[samiHavenRecordThreshold]}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Pre-Record and Post-Record — Sami Haven only, always enabled (independent of Record Mode) */}
+                  {isSamiHavenPaired && ([
+                    { label: 'Pre-Record', value: preRecord, min: 1, max: 5, step: 1, set: setPreRecord, save: attemptSavePreRecord, text: `${preRecord} sec` },
+                    { label: 'Post-Record', value: postRecord, min: 10, max: 300, step: 5, set: setPostRecord, save: attemptSavePostRecord, text: formatPostRecord(postRecord) },
+                  ]).map((r) => {
+                    const pct = ((r.value - r.min) / (r.max - r.min)) * 100;
+                    return (
+                      <div key={r.label} className="flex flex-col py-4 border-b border-app-line/15 dark:border-app-dk-sunken">
+                        <div className="flex items-center">
+                          <span className="text-app-content text-lg w-48">{r.label}</span>
+                          <div className="flex items-center gap-3 flex-1 justify-end">
+                            <button onClick={() => { const v = Math.max(r.min, r.value - r.step); r.set(v); r.save(v); }} className="w-8 h-8 bg-[#EAEBF3] dark:bg-app-sunken hover:bg-[#D9DEEB] dark:hover:bg-app-dk-border-strong rounded flex items-center justify-center text-app-content">−</button>
+                            <div className="relative w-64">
+                              <div className="h-1 bg-app-sunken rounded-full overflow-hidden">
+                                <div className="h-full transition-all duration-200" style={{ width: `${pct}%`, backgroundColor: 'var(--app-slider-accent)' }} />
+                              </div>
+                              <input type="range" min={r.min} max={r.max} step={r.step} value={r.value} onChange={(e) => { setRecordSaveError(null); r.set(Number(e.target.value)); }} onMouseUp={(e) => r.save(Number((e.target as HTMLInputElement).value))} onTouchEnd={(e) => r.save(Number((e.target as HTMLInputElement).value))} className="absolute top-0 left-0 w-full h-1 opacity-0 cursor-pointer" style={{ margin: 0 }} />
+                              <div className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full border-2 pointer-events-none shadow-lg" style={{ left: `calc(${pct}% - 10px)`, borderColor: 'var(--app-slider-accent)' }} />
+                            </div>
+                            <button onClick={() => { const v = Math.min(r.max, r.value + r.step); r.set(v); r.save(v); }} className="w-8 h-8 bg-[#EAEBF3] dark:bg-app-sunken hover:bg-[#D9DEEB] dark:hover:bg-app-dk-border-strong rounded flex items-center justify-center text-app-content">+</button>
+                            <span className="text-app-content w-[80px] text-right">{r.text}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
 
                   {/* Record Schedule */}
                   <div className="flex items-center justify-between py-4 border-b border-app-line/15 dark:border-app-dk-sunken">
@@ -2849,6 +2978,8 @@ export function SettingsScreen({
       {/* Record Schedule — Schedule Editor */}
       {showScheduleList && editingScheduleIdx !== null && editingSchedule && (() => {
         const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        // Sami Haven minute wheel offers only :00 and :30.
+        const minuteStep = isSamiHavenPaired ? 30 : 1;
         const fmt = (h: number, m: number, p: 'AM'|'PM') => `${h === 0 ? 12 : h}:${m.toString().padStart(2,'0')} ${p}`;
 
         const setDay = (idx: number, val: boolean) => {
@@ -2860,7 +2991,10 @@ export function SettingsScreen({
 
         const saveAndBack = () => {
           const updated = [...schedules];
-          updated[editingScheduleIdx] = editingSchedule;
+          // Sami Haven has no day picker: the window always applies to every day.
+          updated[editingScheduleIdx] = isSamiHavenPaired
+            ? { ...editingSchedule, days: [true, true, true, true, true, true, true] }
+            : editingSchedule;
           setSchedules(updated);
           setEditingScheduleIdx(null);
           setEditingSchedule(null);
@@ -2902,7 +3036,7 @@ export function SettingsScreen({
                 </div>
 
                 {/* All Day toggle */}
-                <div className="flex items-center justify-between py-4 border-b border-app-line/15 dark:border-app-dk-sunken">
+                <div className={`flex items-center justify-between py-4 ${isSamiHavenPaired && editingSchedule.allDay ? '' : 'border-b border-app-line/15 dark:border-app-dk-sunken'}`}>
                   <span className="text-app-content">All Day</span>
                   <button
                     onClick={() => {
@@ -2938,7 +3072,7 @@ export function SettingsScreen({
                 {!editingSchedule.allDay && (
                   <button
                     onClick={() => setShowScheduleEndPicker(true)}
-                    className="w-full flex items-center justify-between py-4 border-b border-app-line/15 dark:border-app-dk-sunken"
+                    className={`w-full flex items-center justify-between py-4 ${isSamiHavenPaired ? '' : 'border-b border-app-line/15 dark:border-app-dk-sunken'}`}
                   >
                     <span className="text-app-content">End Time</span>
                     <div className="flex items-center gap-3">
@@ -2948,7 +3082,8 @@ export function SettingsScreen({
                   </button>
                 )}
 
-                {/* Day selector */}
+                {/* Day selector (not shown for Sami Haven) */}
+                {!isSamiHavenPaired && (
                 <div className="py-4">
                   <span className="text-app-content text-base block mb-3">Days</span>
                   <div className="flex gap-1">
@@ -2970,6 +3105,7 @@ export function SettingsScreen({
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -2988,9 +3124,9 @@ export function SettingsScreen({
                     <div className="text-app-content text-4xl font-semibold">:</div>
                     {/* Minute */}
                     <div className="flex flex-col items-center">
-                      {[-2,-1].map(o => { const m = (editingSchedule.startMinute + o + 60) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, startMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
+                      {[-2,-1].map(o => { const m = (editingSchedule.startMinute + o * minuteStep + 120) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, startMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
                       <div className="text-app-content text-4xl font-semibold py-2 w-20 text-center">{editingSchedule.startMinute.toString().padStart(2,'0')}</div>
-                      {[1,2].map(o => { const m = (editingSchedule.startMinute + o) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, startMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
+                      {[1,2].map(o => { const m = (editingSchedule.startMinute + o * minuteStep) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, startMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
                     </div>
                     {/* AM/PM */}
                     <div className="flex flex-col items-center gap-3 ml-4">
@@ -3024,9 +3160,9 @@ export function SettingsScreen({
                     <div className="text-app-content text-4xl font-semibold">:</div>
                     {/* Minute */}
                     <div className="flex flex-col items-center">
-                      {[-2,-1].map(o => { const m = (editingSchedule.endMinute + o + 60) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, endMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
+                      {[-2,-1].map(o => { const m = (editingSchedule.endMinute + o * minuteStep + 120) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, endMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
                       <div className="text-app-content text-4xl font-semibold py-2 w-20 text-center">{editingSchedule.endMinute.toString().padStart(2,'0')}</div>
-                      {[1,2].map(o => { const m = (editingSchedule.endMinute + o) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, endMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
+                      {[1,2].map(o => { const m = (editingSchedule.endMinute + o * minuteStep) % 60; return <button key={o} onClick={() => setEditingSchedule({...editingSchedule, endMinute: m})} className="text-app-content-faint text-xl py-1 w-20 text-center">{m.toString().padStart(2,'0')}</button>; })}
                     </div>
                     {/* AM/PM */}
                     <div className="flex flex-col items-center gap-3 ml-4">
@@ -3558,6 +3694,67 @@ export function SettingsScreen({
           </div>
         </div>
       )}
+
+      {/* Pre-Record / Post-Record Save Failed Popup (Sami Haven) — same as Record Threshold */}
+      {recordSaveError && (
+        <div className="absolute inset-0 bg-black/70 z-50 flex items-center justify-center">
+          <div className="bg-app-card rounded-lg w-[520px] overflow-hidden border border-app-line/15 dark:border-app-dk-sunken">
+            <div className="px-8 pt-6 pb-2">
+              <h2 className="text-app-content text-xl font-semibold text-center">Save Failed</h2>
+            </div>
+            <div className="px-8 py-5">
+              <p className="text-app-content-soft text-base leading-relaxed text-center">
+                Couldn&apos;t save {recordSaveError}. Please check your connection and try again.
+              </p>
+            </div>
+            <div className="border-t border-app-line/15 dark:border-app-dk-sunken flex">
+              <button
+                onClick={() => setRecordSaveError(null)}
+                className="flex-1 text-lg py-4 hover:bg-app-sunken transition-colors text-center font-semibold"
+                style={{ color: SETTINGS_ACCENT_COLOR }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Record / Post-Record Info Popup (Sami Haven, first change per session) */}
+      {recordInfoPopup && (() => {
+        const isPre = recordInfoPopup.which === 'Pre-Record';
+        const recommended = isPre ? 5 : 10;
+        return (
+          <div className="absolute inset-0 bg-black/70 z-50 flex items-center justify-center">
+            <div className="bg-app-card rounded-lg w-[520px] overflow-hidden border border-app-line/15 dark:border-app-dk-sunken">
+              <div className="px-8 pt-6 pb-2">
+                <h2 className="text-app-content text-xl font-semibold text-center">{recordInfoPopup.which}</h2>
+              </div>
+              <div className="px-8 py-5">
+                <p className="text-app-content-soft text-base leading-relaxed text-center">
+                  {isPre
+                    ? 'Seconds of video saved before motion is detected.'
+                    : 'Seconds the camera keeps recording after motion is detected. A higher value creates longer recordings.'}
+                </p>
+                {recordInfoPopup.value !== recommended && (
+                  <p className="text-app-content-soft text-base leading-relaxed text-center mt-3">
+                    Changed from recommended ({recommended} sec).
+                  </p>
+                )}
+              </div>
+              <div className="border-t border-app-line/15 dark:border-app-dk-sunken flex">
+                <button
+                  onClick={() => setRecordInfoPopup(null)}
+                  className="flex-1 text-lg py-4 hover:bg-app-sunken transition-colors text-center font-semibold"
+                  style={{ color: SETTINGS_ACCENT_COLOR }}
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Record Mode Popup */}
       {rmPopup && (

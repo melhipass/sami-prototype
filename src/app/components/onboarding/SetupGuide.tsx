@@ -1,13 +1,16 @@
-import { BookOpen, ExternalLink, Wifi, Package } from 'lucide-react';
+import { BookOpen, ExternalLink, Wifi, Package, QrCode } from 'lucide-react';
+
+const SAMI_CAM_QR_GUIDE_URL = ''; // TODO: Mel will provide the link.
 
 interface SetupGuideProps {
   connectionType: 'hub' | 'wifi';
+  cameraModel?: 'sami3' | 'samicam';
   onContinue: () => void;
   onCancel: () => void;
   cancelLabel?: string;
 }
 
-export function SetupGuide({ connectionType, onContinue, onCancel, cancelLabel = 'Cancel' }: SetupGuideProps) {
+export function SetupGuide({ connectionType, cameraModel = 'sami3', onContinue, onCancel, cancelLabel = 'Cancel' }: SetupGuideProps) {
   const handleOpenGuide = (type: 'hub' | 'wifi' | 'complete') => {
     let guideUrl = '';
     if (type === 'hub') {
@@ -18,6 +21,13 @@ export function SetupGuide({ connectionType, onContinue, onCancel, cancelLabel =
       guideUrl = 'https://support.samialert.com/hc/en-us/articles/44015598608013-Sami-Complete-Kit-2-Setup-Guide';
     }
     window.open(guideUrl, '_blank');
+  };
+
+  const handleOpenSamiCamQrGuide = () => {
+    // Link not available yet: do nothing until the URL is provided.
+    if (SAMI_CAM_QR_GUIDE_URL) {
+      window.open(SAMI_CAM_QR_GUIDE_URL, '_blank');
+    }
   };
 
   return (
@@ -34,6 +44,22 @@ export function SetupGuide({ connectionType, onContinue, onCancel, cancelLabel =
         </p>
 
         <div className="w-full mb-8 space-y-3">
+          {cameraModel === 'samicam' ? (
+          <button
+            onClick={handleOpenSamiCamQrGuide}
+            className="w-full bg-app-card rounded-xl p-4 border border-app-amber/30 hover:border-app-amber/60 transition-all flex items-center gap-4 text-left"
+          >
+            <div className="w-12 h-12 bg-app-amber/20 rounded-lg flex items-center justify-center flex-shrink-0">
+              <QrCode className="w-6 h-6 text-app-amber" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-app-content mb-1">Sami Haven QR Code Guide</h3>
+              <p className="text-base text-app-content-faint">Setup your Sami Haven by scanning its QR code</p>
+            </div>
+            <ExternalLink className="w-5 h-5 text-app-amber flex-shrink-0" />
+          </button>
+          ) : (
+          <>
           <button
             onClick={() => handleOpenGuide('complete')}
             className="w-full bg-app-card rounded-xl p-4 border border-app-alert/30 hover:border-app-alert/60 transition-all flex items-center gap-4 text-left"
@@ -80,6 +106,8 @@ export function SetupGuide({ connectionType, onContinue, onCancel, cancelLabel =
             </div>
             <ExternalLink className="w-5 h-5 text-app-quiet flex-shrink-0" />
           </button>
+          </>
+          )}
         </div>
 
         <div className="w-full space-y-3">

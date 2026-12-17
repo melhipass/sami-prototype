@@ -4,9 +4,10 @@ import { RefreshCw } from 'lucide-react';
 interface ConnectivityTestProps {
   onComplete: (success: boolean) => void;
   shouldFail: boolean;
+  cameraModel?: 'sami3' | 'samicam';
 }
 
-export function ConnectivityTest({ onComplete, shouldFail }: ConnectivityTestProps) {
+export function ConnectivityTest({ onComplete, shouldFail, cameraModel = 'sami3' }: ConnectivityTestProps) {
   const [attempt, setAttempt] = useState(1);
   const maxAttempts = 13;
 
@@ -29,13 +30,13 @@ export function ConnectivityTest({ onComplete, shouldFail }: ConnectivityTestPro
   const progress = (attempt / maxAttempts) * 100;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6">
+    <div className="flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink">
       <div className="flex flex-col items-center max-w-md text-center">
         <div className="w-20 h-20 bg-app-card rounded-full flex items-center justify-center mb-8 border-2 border-app-quiet">
           <RefreshCw className="w-10 h-10 text-app-quiet animate-spin" />
         </div>
 
-        <h2 className="text-2xl mb-4 text-app-content">Testing Camera Connection</h2>
+        <h2 className="text-2xl mb-4 text-app-content">{cameraModel === 'samicam' ? 'Adding Camera' : 'Testing Camera Connection'}</h2>
 
         <p className="text-lg text-app-quiet-text mb-8">
           Step {attempt} of {maxAttempts}

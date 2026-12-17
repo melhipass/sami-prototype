@@ -30,9 +30,10 @@ interface NetworkCheckProps {
   // Optional: when provided, a "Cancel" button is shown on the verifying/searching
   // spinner so the user can abort the wait (Android connections can take a while).
   onCancel?: () => void;
+  cameraModel?: 'sami3' | 'samicam';
 }
 
-export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, selectedWifi, platform = 'ios', errorType = null, onSearchAgain, onCancel }: NetworkCheckProps) {
+export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, selectedWifi, platform = 'ios', errorType = null, onSearchAgain, onCancel, cameraModel = 'sami3' }: NetworkCheckProps) {
   const [status, setStatus] = useState<'verifying' | 'searching' | 'found'>('verifying');
   const [networkName, setNetworkName] = useState(selectedWifi ?? 'Sami-5G');
 
@@ -60,7 +61,7 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
         setStatus('found');
         const timer3 = setTimeout(() => {
           if (!isMounted) return;
-          onComplete(mockCameras.length > 0, mockCameras.length > 0 ? 'Sami Camera' : '', mockCameras);
+          onComplete(mockCameras.length > 0, mockCameras.length > 0 ? (cameraModel === 'samicam' ? 'Sami Haven' : 'Sami Camera') : '', mockCameras);
         }, 1000);
       }, 2500);
     }, 1500);
@@ -72,9 +73,9 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
 
   if (errorType === 'vpn') {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6 py-8">
-        <div className="flex flex-col items-center max-w-md w-full text-center">
-          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 mt-16 border-2 border-app-alert">
+      <div className="flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink">
+        <div className="flex flex-col items-center flex-1 max-w-md w-full text-center">
+          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 border-2 border-app-alert">
             <AlertCircle className="w-10 h-10 text-app-alert" />
           </div>
 
@@ -88,7 +89,7 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
             </p>
           </div>
 
-          <div className="space-y-3 w-full">
+          <div className="space-y-3 w-full mt-auto">
             <button
               onClick={onSearchAgain}
               className="w-full bg-app-sunken text-app-content py-4 rounded-xl text-lg border border-app-line/15 dark:border-transparent hover:bg-app-content/10 dark:hover:bg-app-dk-border-strong transition-colors"
@@ -109,9 +110,9 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
 
   if (errorType === 'no-wifi') {
     return (
-      <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6 py-8">
-        <div className="flex flex-col items-center max-w-md w-full text-center">
-          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 mt-16 border-2 border-app-alert">
+      <div className="flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink">
+        <div className="flex flex-col items-center flex-1 max-w-md w-full text-center">
+          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 border-2 border-app-alert">
             <AlertCircle className="w-10 h-10 text-app-alert" />
           </div>
 
@@ -125,7 +126,7 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
             </p>
           </div>
 
-          <div className="space-y-3 w-full">
+          <div className="space-y-3 w-full mt-auto">
             {platform === 'ios' && (
               <button
                 onClick={onSearchAgain}
@@ -162,13 +163,17 @@ export function NetworkCheck({ onComplete, onGoBack, isFirstAttempt = false, sel
         </div>
 
         <h2 className="text-2xl mb-4 text-app-content">
-          {status === 'verifying' ? 'Verifying network...' : `Searching ${networkName} for cameras...`}
+          {cameraModel === 'samicam'
+            ? 'Searching for your Sami Haven...'
+            : (status === 'verifying' ? 'Verifying network...' : `Searching ${networkName} for cameras...`)}
         </h2>
 
         <p className="text-base text-app-content-soft">
-          {status === 'verifying'
-            ? 'Checking your network connection'
-            : 'This may take a few moments'}
+          {cameraModel === 'samicam'
+            ? 'This may take a few moments'
+            : (status === 'verifying'
+              ? 'Checking your network connection'
+              : 'This may take a few moments')}
         </p>
 
         {onCancel && (

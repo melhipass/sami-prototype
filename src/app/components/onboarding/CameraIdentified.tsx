@@ -7,6 +7,7 @@ interface CameraIdentifiedProps {
   onAdd: (isNewCamera: boolean, hasHint: boolean, onSamiNetwork: boolean) => void;
   onSearchAgain: () => void;
   onCancel: () => void;
+  cameraModel?: 'sami3' | 'samicam';
 }
 
 interface CameraDevice {
@@ -18,7 +19,8 @@ interface CameraDevice {
   onSamiNetwork?: boolean;
 }
 
-export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, onCancel }: CameraIdentifiedProps) {
+export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, onCancel, cameraModel = 'sami3' }: CameraIdentifiedProps) {
+  const isSamiCamEmpty = cameraModel === 'samicam' && cameras.length === 0;
   const [selectedCamera, setSelectedCamera] = useState<string>(cameras[0]?.id ?? '');
 
   const handleAdd = () => {
@@ -27,8 +29,10 @@ export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, on
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-app-surface px-6 py-8">
-      <div className="flex flex-col items-center max-w-md w-full text-center">
+    <div className={cameras.length > 0
+      ? 'flex flex-col items-center justify-center h-full bg-app-surface px-6 py-8'
+      : 'flex flex-col items-center h-full overflow-y-auto bg-app-surface px-6 pt-24 pb-8 before:h-6 before:shrink'}>
+      <div className={`flex flex-col items-center max-w-md w-full text-center${cameras.length > 0 ? '' : ' flex-1'}`}>
         {cameras.length > 0 ? (
           <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 mt-16 relative border-2 border-app-amber">
             <Camera className="w-10 h-10 text-app-amber" />
@@ -37,14 +41,14 @@ export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, on
             </div>
           </div>
         ) : (
-          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 mt-16 border-2 border-app-alert">
+          <div className="w-20 h-20 bg-app-card rounded-2xl flex items-center justify-center mb-4 border-2 border-app-alert">
             <AlertCircle className="w-10 h-10 text-app-alert" />
           </div>
         )}
 
         <h1 className="text-3xl mb-3 text-app-content">{cameras.length > 0 ? 'Cameras Found' : 'No Cameras Found'}</h1>
         <p className="text-base font-bold dark:font-normal text-app-content-faint mb-6">
-          {cameras.length > 0 ? 'Select a camera to add' : 'No cameras detected on the network'}
+          {cameras.length > 0 ? 'Select a camera to add' : (isSamiCamEmpty ? "We couldn't find your Sami Haven nearby" : 'No cameras detected on the network')}
         </p>
 
         <div className="w-full mb-8 space-y-3">
@@ -74,16 +78,22 @@ export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, on
           ) : (
             <div className="w-full bg-app-card rounded-xl p-6 border border-app-alert/30 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-app-alert flex-shrink-0 mt-0.5" />
-              <p className="text-base font-bold dark:font-normal text-app-alert text-left">
-                <span className="font-bold dark:font-normal">Confirm the Camera Power Light is green and that you're on the same Wi-Fi network.</span>
-                <br /><br />
-                Pro Tip! Many users prefer to use a wired connection by connecting the camera via Ethernet cable (or their home network) by using a LAN port. This helps with connectivity and speed.
-              </p>
+              {isSamiCamEmpty ? (
+                <p className="text-base font-bold dark:font-normal text-app-alert text-left">
+                  <span className="block mb-3 font-bold dark:font-normal">Make sure the camera is powered on, and wait until the light is blinking green and you hear &quot;Hello&quot;.</span>
+                  Move your phone closer to the camera and try again.
+                </p>
+              ) : (
+                <p className="text-base font-bold dark:font-normal text-app-alert text-left">
+                  <span className="block mb-3 font-bold dark:font-normal">Confirm the Camera Power Light is green and that you're on the same Wi-Fi network.</span>
+                  Pro Tip! Many users prefer to use a wired connection by connecting the camera via Ethernet cable (or their home network) by using a LAN port. This helps with connectivity and speed.
+                </p>
+              )}
             </div>
           )}
         </div>
 
-        <div className="space-y-3 w-full">
+        <div className={`space-y-3 w-full${cameras.length > 0 ? '' : ' mt-auto'}`}>
           {cameras.length > 0 && (
             <button
               onClick={handleAdd}
@@ -98,7 +108,7 @@ export function CameraIdentified({ cameraName, cameras, onAdd, onSearchAgain, on
             onClick={onSearchAgain}
             className="w-full bg-app-sunken text-app-content py-4 rounded-xl text-lg border border-app-line/15 hover:bg-app-content/10 dark:hover:bg-app-dk-border-strong transition-colors"
           >
-            Search Again
+            {isSamiCamEmpty ? 'Scan Again' : 'Search Again'}
           </button>
 
           <button
